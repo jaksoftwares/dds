@@ -31,9 +31,25 @@ export async function updateSession(request: NextRequest) {
   // supabase.auth.getUser(). A simple mistake could make it very hard to debug
   // issues with users being randomly logged out.
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  let user = null;
+  try {
+    let timeoutId: NodeJS.Timeout | undefined;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => reject(new Error('Supabase request timeout')), 4000);
+    });
+
+    const result = await Promise.race([
+      supabase.auth.getUser(),
+      timeoutPromise
+    ]);
+    
+    clearTimeout(timeoutId);
+    user = result.data?.user ?? null;
+  } catch (error) {
+    console.error('Supabase auth error in middleware:', error);
+    // user remains null, which will trigger the login redirect for protected routes
+    // but allow public routes to proceed.
+  }
 
   if (
     !user &&
