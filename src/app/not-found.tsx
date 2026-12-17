@@ -1,46 +1,34 @@
-"use client";
+import type { Metadata } from "next";
+import Link from "next/link";
+import Section from "@/components/site/Section";
+import ButtonLink from "@/components/site/ButtonLink";
+import Header from "@/components/site/Header";
+import Footer from "@/components/site/Footer";
 
-import { Button } from "@/components/ui/button";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { FaArrowLeftLong } from "react-icons/fa6";
-
-const NotFound = () => {
-  const router = useRouter();
-  return (
-    <div className="w-full flex items-center justify-center bg-gray-100 p-2">
-      <div className="text-center bg-white bg-opacity-90 p-2 md:p-4 rounded-md shadow-lg max-w-lg md:max-w-2xl w-full">
-        {/* Scaled-down Image */}
-        <div className="relative w-64 h-64 mx-auto">
-          <Image
-            src="/core/not-found.png"
-            alt="Not found"
-            width={300}
-            height={300}
-          />
-        </div>
-
-        {/* Page Title */}
-        <h1 className="text-3xl sm:text-4xl font-bold text-red-600">
-          Page Not Found
-        </h1>
-
-        {/* Message */}
-        <p className="mt-4 text-base sm:text-lg text-gray-700">
-          Sorry, it seems like the page you are looking for does not exist.
-        </p>
-
-        {/* Button */}
-        <Button
-          onClick={router.back}
-          className="mt-6 flex gap-x-2 items-center"
-        >
-          <FaArrowLeftLong />
-          <span>Go Back</span>
-        </Button>
-      </div>
-    </div>
-  );
+export const metadata: Metadata = {
+  title: "Page not found",
+  robots: { index: false },
 };
 
-export default NotFound;
+export default function NotFound() {
+  return (
+    <>
+      <Header />
+      <main id="main">
+        <Section tone="navy">
+          <p className="text-[13px] font-bold tracking-[3px] text-dp-orange uppercase">Error 404</p>
+          <h1 className="mt-3 text-[40px] font-extrabold tracking-tight sm:text-[56px]">This page does not exist.</h1>
+          <p className="mt-4 max-w-xl text-lg text-dp-on-navy-2">
+            It may have moved. Try one of these instead.
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <ButtonLink href="/">Go to the home page</ButtonLink>
+            <ButtonLink href="/work" variant="outlineOnNavy">See our work</ButtonLink>
+            <Link href="/contact" className="inline-flex min-h-11 items-center px-2 font-bold text-dp-offwhite underline">Contact us</Link>
+          </div>
+        </Section>
+      </main>
+      <Footer />
+    </>
+  );
+}

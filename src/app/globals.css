@@ -18,6 +18,7 @@
   --color-dp-line: #dcdcea;
   --color-dp-on-navy-2: #d9d9ea;
   --color-dp-on-navy-3: #c9c9dc;
+  --color-dp-line-on-navy: rgb(248 248 255 / 0.2);
 
   /* Legacy class names still used by pages that Phase 2 rebuilds.
      They point at the approved brand colours. Remove when Phase 2 is done. */

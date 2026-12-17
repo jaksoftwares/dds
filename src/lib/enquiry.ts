@@ -63,6 +63,10 @@ export async function handleEnquiry(body: unknown, sourcePath = "/contact"): Pro
     return { ok: true, message: "Thank you. We will be in touch." };
   }
 
+  if (!v.consent) {
+    return { ok: false, status: 400, message: "Please confirm that we may contact you about your enquiry." };
+  }
+
   const ipHash = await clientIpHash();
   if (!(await consumeRateLimit(`enquiry:${ipHash}`, 5, 10 * 60))) {
     return {

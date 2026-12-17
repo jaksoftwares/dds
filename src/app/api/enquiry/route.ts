@@ -9,9 +9,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Invalid request." }, { status: 400 });
   }
 
-  const result = await handleEnquiry(body, "/contact");
-  if (!result.ok) {
-    return NextResponse.json({ message: result.message }, { status: result.status });
+  try {
+    const result = await handleEnquiry(body, "/contact");
+    return NextResponse.json({ message: result.message }, { status: result.ok ? 200 : result.status });
+  } catch (err) {
+    console.error("Enquiry failed:", err);
+    return NextResponse.json(
+      { message: "We could not save your message. Please try again, or call or WhatsApp us." },
+      { status: 500 }
+    );
   }
-  return NextResponse.json({ message: result.message }, { status: 200 });
 }

@@ -1,14 +1,6 @@
 import type { Metadata } from "next";
 import { Open_Sans } from "next/font/google";
-import { FaWhatsapp } from "react-icons/fa";
-
-import { Footer, Header } from "@/components";
-import ContactUsDialog from "@/components/home/ContactUsDialog";
-import { ContactUsDialogProvider } from "@/context/useContactUsModal";
-import LayoutVisibilityController from "@/components/core/LayoutVisibilityController";
-import MainPaddingController from "@/components/core/MainPaddingController";
-import NextTopLoader from "nextjs-toploader";
-import { SITE, whatsappUrl } from "@/content/site";
+import { SITE } from "@/content/site";
 import "./globals.css";
 
 // Brand typeface: Open Sans only (brief section 4). Self-hosted at build time.
@@ -32,41 +24,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={openSans.variable}>
-      <body className="antialiased">
-        <NextTopLoader color="#FF6300" showSpinner={false} />
-        <ContactUsDialogProvider>
-          <ContactUsDialog />
-
-          {/* Public site chrome: hidden on /admin via LayoutVisibilityController */}
-          <LayoutVisibilityController>
-            <Header />
-          </LayoutVisibilityController>
-
-          <MainPaddingController>{children}</MainPaddingController>
-
-          <LayoutVisibilityController>
-            <Footer />
-
-            {/* Floating WhatsApp button on every public page (brief section 5) */}
-            <a
-              href={whatsappUrl()}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="fixed right-6 bottom-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#2F821A] text-white shadow-lg transition-colors hover:bg-[#256d15]"
-              aria-label="WhatsApp Dovepeak Technologies"
-            >
-              <FaWhatsapp className="text-2xl" aria-hidden="true" />
-            </a>
-          </LayoutVisibilityController>
-        </ContactUsDialogProvider>
-      </body>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

@@ -7,6 +7,28 @@ const nextConfig = {
   },
   // Security headers. The Content-Security-Policy is added once the booking,
   // analytics, and map hosts are final (Phase 4).
+  // Old routes from the previous site, mapped to their new pages (plan section 10).
+  async redirects() {
+    const perm = true;
+    return [
+      { source: "/about-us", destination: "/about", permanent: perm },
+      { source: "/services", destination: "/digital-systems", permanent: perm },
+      { source: "/portfolio", destination: "/work", permanent: perm },
+      { source: "/portfolio/:slug", destination: "/work/:slug", permanent: perm },
+      { source: "/contact-us", destination: "/contact", permanent: perm },
+      { source: "/get-a-quote", destination: "/contact", permanent: perm },
+      { source: "/pricing", destination: "/contact", permanent: perm },
+      { source: "/payments/mpesa", destination: "/contact", permanent: perm },
+      { source: "/news", destination: "/", permanent: perm },
+      { source: "/news/:slug", destination: "/", permanent: perm },
+      { source: "/blogs", destination: "/", permanent: perm },
+      { source: "/login", destination: "/", permanent: perm },
+      { source: "/signup", destination: "/", permanent: perm },
+      { source: "/forgot-password", destination: "/", permanent: perm },
+      { source: "/reset-password", destination: "/", permanent: perm },
+      { source: "/dashboard/:path*", destination: "/", permanent: perm },
+    ];
+  },
   async headers() {
     return [
       {
