@@ -1,7 +1,6 @@
 // Settings the booking code relies on. Values are stored in booking_settings
 // and editable in the admin, but these are the defaults used until then.
 export const BOOKING_DEFAULTS = {
-  slotMinutes: 30,
   bufferMinutes: 10,
   minNoticeHours: 24,
   maxDaysAhead: 60,

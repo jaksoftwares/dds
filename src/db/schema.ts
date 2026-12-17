@@ -137,9 +137,18 @@ export const teamMembers = pgTable("team_members", {
 // ---- In-house booking (plan 7.6) -------------------------------------------
 
 // One row. Times are stored as timestamptz (UTC) and shown in Africa/Nairobi.
+// Session types (for example the free consultation and advisory sessions).
+// Each has its own length. Managed in the admin, not hard-coded.
+export const bookingTypes = pgTable("booking_types", {
+  slug: varchar("slug", { length: 40 }).primaryKey(),
+  name: varchar("name", { length: 80 }).notNull(),
+  minutes: integer("minutes").notNull(),
+  active: boolean("active").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
 export const bookingSettings = pgTable("booking_settings", {
   id: integer("id").primaryKey().default(1),
-  slotMinutes: integer("slot_minutes").notNull().default(30),
   bufferMinutes: integer("buffer_minutes").notNull().default(10),
   minNoticeHours: integer("min_notice_hours").notNull().default(24),
   maxDaysAhead: integer("max_days_ahead").notNull().default(60),
@@ -186,6 +195,10 @@ export const bookings = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     reference: varchar("reference", { length: 12 }).notNull().unique(),
     status: bookingStatusEnum("status").notNull().default("confirmed"),
+    typeSlug: varchar("type_slug", { length: 40 })
+      .notNull()
+      .default("consultation")
+      .references(() => bookingTypes.slug),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     blockedUntil: timestamp("blocked_until", { withTimezone: true }).notNull(),

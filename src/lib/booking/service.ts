@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, asc, eq, gt, lt } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { NEED_OPTIONS } from "@/content/needs";
@@ -10,6 +10,8 @@ import { generateSlots, type Slot } from "./slots";
 import { addDays, nairobiDate, nairobiDayBounds, weekdayOf } from "./time";
 import { buildIcs } from "./ics";
 import { sendBookingEmails, sendCancellationEmails, sendRescheduleEmails } from "./notify";
+
+export const DEFAULT_TYPE = "consultation";
 
 export type Settings = typeof schema.bookingSettings.$inferSelect;
 export type BookingRow = typeof schema.bookings.$inferSelect;
@@ -54,9 +56,41 @@ export async function getSettings(): Promise<Settings> {
   return created;
 }
 
-/** Loads everything the slot rules need for one Nairobi date, then generates the slots. */
-async function slotsForDate(date: string, excludeBookingId?: string) {
-  const settings = await getSettings();
+export type BookingType = typeof schema.bookingTypes.$inferSelect;
+
+/** Session types a visitor may book, in display order. */
+export async function getActiveBookingTypes(): Promise<BookingType[]> {
+  return db
+    .select()
+    .from(schema.bookingTypes)
+    .where(eq(schema.bookingTypes.active, true))
+    .orderBy(asc(schema.bookingTypes.sortOrder));
+}
+
+/** An active type by slug, or null. */
+export async function findActiveBookingType(slug: string): Promise<BookingType | null> {
+  const [row] = await db
+    .select()
+    .from(schema.bookingTypes)
+    .where(and(eq(schema.bookingTypes.slug, slug), eq(schema.bookingTypes.active, true)))
+    .limit(1);
+  return row ?? null;
+}
+
+/** A type by slug, active or not. Used for bookings that already exist. */
+export async function bookingTypeOf(slug: string): Promise<BookingType | null> {
+  const [row] = await db.select().from(schema.bookingTypes).where(eq(schema.bookingTypes.slug, slug)).limit(1);
+  return row ?? null;
+}
+
+/**
+ * Loads everything the slot rules need for one Nairobi date and one session type,
+ * then generates the slots. The session length comes from the type.
+ */
+async function slotsForDate(date: string, typeSlug: string, excludeBookingId?: string) {
+  const type = await findActiveBookingType(typeSlug);
+  if (!type) return { settings: null, slots: [] as Slot[] };
+  const settings = { ...(await getSettings()), slotMinutes: type.minutes };
   const today = nairobiDate(new Date());
   const { start, end } = nairobiDayBounds(date);
   const weekday = weekdayOf(date);
@@ -103,9 +137,9 @@ async function slotsForDate(date: string, excludeBookingId?: string) {
   return { settings, slots };
 }
 
-/** Open slots for a date, for the public slot picker. */
-export async function getOpenSlots(date: string, excludeBookingId?: string): Promise<Slot[]> {
-  const { slots } = await slotsForDate(date, excludeBookingId);
+/** Open slots for a date and session type, for the public slot picker. */
+export async function getOpenSlots(date: string, typeSlug: string, excludeBookingId?: string): Promise<Slot[]> {
+  const { slots } = await slotsForDate(date, typeSlug, excludeBookingId);
   return slots;
 }
 
@@ -137,6 +171,7 @@ const bookingInput = z.object({
   message: z.string().trim().max(2000).optional(),
   consent: z.literal(true, { message: "Please confirm that we may contact you about your booking." }),
   website: z.string().optional(),
+  type: z.string().trim().max(40).optional(),
   ...attributionSchema.shape,
 });
 
@@ -166,10 +201,14 @@ export async function createBooking(body: unknown): Promise<
     return { ok: false, status: 429, message: "You have tried several times. Please wait, or call us." };
   }
 
+  const typeSlug = v.type || DEFAULT_TYPE;
+  const type = await findActiveBookingType(typeSlug);
+  if (!type) return { ok: false, status: 400, message: "Choose a session type." };
+
   const startsAt = new Date(v.startsAt);
-  const { slots } = await slotsForDate(nairobiDate(startsAt));
+  const { settings, slots } = await slotsForDate(nairobiDate(startsAt), typeSlug);
   const slot = slots.find((s) => s.startsAt.getTime() === startsAt.getTime());
-  if (!slot) {
+  if (!slot || !settings) {
     return { ok: false, status: 409, message: HOLD_MESSAGE };
   }
 
@@ -184,9 +223,10 @@ export async function createBooking(body: unknown): Promise<
         .values({
           reference,
           status: "confirmed",
+          typeSlug,
           startsAt: slot.startsAt,
           endsAt: slot.endsAt,
-          blockedUntil: new Date(slot.endsAt.getTime() + BOOKING_DEFAULTS.bufferMinutes * 60 * 1000),
+          blockedUntil: new Date(slot.endsAt.getTime() + settings.bufferMinutes * 60 * 1000),
           name: v.name,
           email: v.email,
           phone: emptyToNull(v.phone),
@@ -226,6 +266,8 @@ export async function createBooking(body: unknown): Promise<
   const manageUrl = `${siteUrl()}/booking/${reference}?token=${token}`;
   await sendBookingEmails({
     reference,
+    typeName: type.name,
+    minutes: type.minutes,
     name: v.name,
     email: v.email,
     startsAt: slot.startsAt,
@@ -289,9 +331,11 @@ export async function rescheduleBooking(
     return { ok: false, status: 400, message: "Choose a time." };
   }
 
-  const { slots } = await slotsForDate(nairobiDate(startsAt), booking.id);
+  const type = await bookingTypeOf(booking.typeSlug);
+  if (!type) return { ok: false, status: 409, message: "This booking can no longer be changed." };
+  const { settings, slots } = await slotsForDate(nairobiDate(startsAt), booking.typeSlug, booking.id);
   const slot = slots.find((s) => s.startsAt.getTime() === startsAt.getTime());
-  if (!slot) return { ok: false, status: 409, message: HOLD_MESSAGE };
+  if (!slot || !settings) return { ok: false, status: 409, message: HOLD_MESSAGE };
 
   const newReference = makeReference();
   const newToken = makeToken();
@@ -310,9 +354,10 @@ export async function rescheduleBooking(
         .values({
           reference: newReference,
           status: "confirmed",
+          typeSlug: booking.typeSlug,
           startsAt: slot.startsAt,
           endsAt: slot.endsAt,
-          blockedUntil: new Date(slot.endsAt.getTime() + BOOKING_DEFAULTS.bufferMinutes * 60 * 1000),
+          blockedUntil: new Date(slot.endsAt.getTime() + settings.bufferMinutes * 60 * 1000),
           name: booking.name,
           email: booking.email,
           phone: booking.phone,
@@ -339,6 +384,8 @@ export async function rescheduleBooking(
 
   await sendRescheduleEmails({
     reference: newReference,
+    typeName: type.name,
+    minutes: type.minutes,
     name: booking.name,
     email: booking.email,
     startsAt: slot.startsAt,
@@ -372,6 +419,7 @@ export async function cancelBooking(reference: string, token: string): Promise<S
 
   await sendCancellationEmails({
     reference: booking.reference,
+    typeName: (await bookingTypeOf(booking.typeSlug))?.name ?? "Consultation",
     name: booking.name,
     email: booking.email,
     startsAt: booking.startsAt,
@@ -380,12 +428,12 @@ export async function cancelBooking(reference: string, token: string): Promise<S
 }
 
 /** The confirmation .ics for a booking the visitor can see. */
-export function bookingIcs(booking: BookingRow): string {
+export function bookingIcs(booking: BookingRow, typeName: string): string {
   return buildIcs({
     reference: booking.reference,
     startsAt: booking.startsAt,
     endsAt: booking.endsAt,
-    summary: "Free consultation with Dovepeak Technologies",
+    summary: `${typeName} with Dovepeak Technologies`,
     description: `Reference ${booking.reference}. Nairobi time. We will confirm the call details by email or WhatsApp.`,
   });
 }

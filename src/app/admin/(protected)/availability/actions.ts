@@ -23,7 +23,6 @@ function instantOf(value: string): Date | null {
 }
 
 const settingsSchema = z.object({
-  slotMinutes: z.coerce.number().int().min(15).max(120),
   bufferMinutes: z.coerce.number().int().min(0).max(60),
   minNoticeHours: z.coerce.number().int().min(0).max(168),
   maxDaysAhead: z.coerce.number().int().min(1).max(365),
@@ -33,7 +32,6 @@ const settingsSchema = z.object({
 export async function saveBookingSettings(formData: FormData): Promise<void> {
   await requireStaff();
   const parsed = settingsSchema.safeParse({
-    slotMinutes: formData.get("slotMinutes"),
     bufferMinutes: formData.get("bufferMinutes"),
     minNoticeHours: formData.get("minNoticeHours"),
     maxDaysAhead: formData.get("maxDaysAhead"),
@@ -49,6 +47,31 @@ export async function saveBookingSettings(formData: FormData): Promise<void> {
       set: { ...parsed.data, updatedAt: new Date() },
     });
   revalidatePath("/admin/availability");
+}
+
+const typeSchema = z.object({
+  slug: z.string().regex(/^[a-z0-9-]{3,40}$/),
+  name: z.string().trim().min(1).max(80),
+  minutes: z.coerce.number().int().min(15).max(240),
+  active: z.boolean(),
+});
+
+/** Edits a session type's name, length and whether visitors can book it. */
+export async function saveBookingType(formData: FormData): Promise<void> {
+  await requireStaff();
+  const parsed = typeSchema.safeParse({
+    slug: formData.get("slug"),
+    name: formData.get("name"),
+    minutes: formData.get("minutes"),
+    active: formData.get("active") === "on",
+  });
+  if (!parsed.success) return;
+  await db
+    .update(schema.bookingTypes)
+    .set({ name: parsed.data.name, minutes: parsed.data.minutes, active: parsed.data.active })
+    .where(eq(schema.bookingTypes.slug, parsed.data.slug));
+  revalidatePath("/admin/availability");
+  revalidatePath("/contact");
 }
 
 export async function addAvailabilityRule(formData: FormData): Promise<void> {

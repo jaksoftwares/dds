@@ -17,7 +17,8 @@
     "staff:invite": "tsx scripts/staff-invite.ts",
     "test:e2e": "playwright test",
     "test:unit": "tsx --test src/lib/booking/slots.test.ts",
-    "test": "npm run test:unit && npm run test:e2e"
+    "test": "npm run test:unit && npm run test:e2e",
+    "db:migrate:prod": "tsx scripts/migrate.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

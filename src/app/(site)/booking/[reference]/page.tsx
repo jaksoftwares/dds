@@ -6,7 +6,7 @@ import BookingPicker from "@/components/site/BookingPicker";
 import CancelBooking from "@/components/site/CancelBooking";
 import ButtonLink from "@/components/site/ButtonLink";
 import { SITE } from "@/content/site";
-import { bookingDateRange, changesOpen, findManagedBooking, getSettings, hasStarted } from "@/lib/booking/service";
+import { bookingDateRange, bookingTypeOf, changesOpen, findManagedBooking, getSettings, hasStarted } from "@/lib/booking/service";
 import { formatNairobiDate, formatNairobiTime } from "@/lib/booking/time";
 
 export const metadata: Metadata = {
@@ -52,6 +52,7 @@ export default async function BookingManagePage({ params, searchParams }: Props)
   const canChange = isConfirmed && (await changesOpen(booking));
   const range = canChange ? await bookingDateRange() : null;
   const settings = await getSettings();
+  const type = await bookingTypeOf(booking.typeSlug);
   const isPast = hasStarted(booking);
 
   return (
@@ -59,8 +60,8 @@ export default async function BookingManagePage({ params, searchParams }: Props)
       <Section tone="light">
         <SectionHeader
           tone="light"
-          eyebrow="Your consultation"
-          title={isConfirmed && !isPast ? "You're booked." : "Your consultation."}
+          eyebrow="Your booking"
+          title={isConfirmed && !isPast ? "You're booked." : "Your booking."}
           intro={`Reference ${booking.reference}. A copy of these details is in your email.`}
         />
         <dl className="mt-8 grid max-w-xl gap-4 rounded-xl bg-white p-6 shadow-sm sm:grid-cols-2">
@@ -69,8 +70,8 @@ export default async function BookingManagePage({ params, searchParams }: Props)
             <dd className="text-lg font-bold text-dp-navy">{whenText}</dd>
           </div>
           <div>
-            <dt className="text-sm font-semibold text-dp-ink-3">Length</dt>
-            <dd className="font-bold text-dp-navy">30 minutes</dd>
+            <dt className="text-sm font-semibold text-dp-ink-3">Session</dt>
+            <dd className="font-bold text-dp-navy">{type ? `${type.name}, ${type.minutes} minutes` : "Consultation"}</dd>
           </div>
           <div>
             <dt className="text-sm font-semibold text-dp-ink-3">Status</dt>
@@ -112,6 +113,7 @@ export default async function BookingManagePage({ params, searchParams }: Props)
             <div className="rounded-xl bg-white p-6 shadow-sm sm:p-8">
               <BookingPicker
                 mode="reschedule"
+                typeSlug={booking.typeSlug}
                 min={range.min}
                 max={range.max}
                 reference={booking.reference}

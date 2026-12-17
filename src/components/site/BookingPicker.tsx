@@ -7,11 +7,16 @@ import { NEED_OPTIONS } from "@/content/needs";
 import { currentAttribution } from "@/lib/attribution";
 
 type Slot = { startsAt: string; label: string };
+export type PickerType = { slug: string; name: string; minutes: number };
 
 type Props = {
   mode: "new" | "reschedule";
   min: string;
   max: string;
+  /** Session types a visitor can choose from (new bookings). */
+  types?: PickerType[];
+  /** The fixed type of a booking being moved. */
+  typeSlug?: string;
   reference?: string;
   token?: string;
 };
@@ -31,27 +36,30 @@ function prettyDate(value: string): string {
 }
 
 /**
- * Pick a date and a free time, then book (new) or move (reschedule) it.
- * Slots come from /api/booking/slots, which applies all the rules on the server.
+ * Pick a session type, a date and a free time, then book (new) or move
+ * (reschedule). Slots come from /api/booking/slots, which applies every rule on the server.
  */
-export default function BookingPicker({ mode, min, max, reference, token }: Props) {
+export default function BookingPicker({ mode, min, max, types = [], typeSlug, reference, token }: Props) {
   const router = useRouter();
+  const [type, setType] = useState(mode === "reschedule" ? (typeSlug ?? "") : (types[0]?.slug ?? "consultation"));
   const [date, setDate] = useState("");
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selected, setSelected] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");
   const [error, setError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const latestDate = useRef("");
+  const latest = useRef("");
 
-  async function loadSlots(value: string) {
-    latestDate.current = value;
+  const chosenType = types.find((t) => t.slug === type);
+  const minutesLabel = chosenType ? `${chosenType.minutes} minutes` : "";
+
+  async function loadSlots(day: string, sessionType: string) {
+    latest.current = `${sessionType}|${day}`;
     setSlots(null);
     setSelected("");
-    if (!value) return;
+    if (!day || !sessionType) return;
     setLoadingSlots(true);
-    const params = new URLSearchParams({ date: value });
+    const params = new URLSearchParams({ date: day, type: sessionType });
     if (mode === "reschedule" && reference && token) {
       params.set("ref", reference);
       params.set("token", token);
@@ -59,20 +67,31 @@ export default function BookingPicker({ mode, min, max, reference, token }: Prop
     try {
       const res = await fetch(`/api/booking/slots?${params.toString()}`, { cache: "no-store" });
       const json = (await res.json()) as { slots?: Slot[]; message?: string };
-      if (latestDate.current !== value) return; // a newer date was picked meanwhile
+      if (latest.current !== `${sessionType}|${day}`) return;
       setSlots(res.ok ? json.slots ?? [] : []);
       if (!res.ok) setError(json.message ?? "We could not load times. Please try again.");
     } catch {
-      if (latestDate.current === value) setError("We could not load times. Check your connection and try again.");
+      if (latest.current === `${sessionType}|${day}`) setError("We could not load times. Check your connection and try again.");
     } finally {
-      if (latestDate.current === value) setLoadingSlots(false);
+      if (latest.current === `${sessionType}|${day}`) setLoadingSlots(false);
     }
+  }
+
+  function chooseType(next: string) {
+    setType(next);
+    setError("");
+    if (date) loadSlots(date, next);
+  }
+
+  function chooseDate(next: string) {
+    setDate(next);
+    setError("");
+    loadSlots(next, type);
   }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
-    setFieldErrors({});
     if (!selected) {
       setError("Choose a date and a time first.");
       return;
@@ -84,6 +103,7 @@ export default function BookingPicker({ mode, min, max, reference, token }: Prop
       mode === "new"
         ? {
             startsAt: selected,
+            type,
             name: String(data.get("name") ?? ""),
             email: String(data.get("email") ?? ""),
             phone: String(data.get("phone") ?? ""),
@@ -112,7 +132,7 @@ export default function BookingPicker({ mode, min, max, reference, token }: Prop
       }
       setStatus("error");
       setError(json.message ?? "We could not save this. Please try again.");
-      if (res.status === 409 && date) await loadSlots(date); // the time was taken: refresh the list
+      if (res.status === 409 && date) await loadSlots(date, type);
     } catch {
       setStatus("error");
       setError("We could not save this. Check your connection and try again.");
@@ -121,14 +141,49 @@ export default function BookingPicker({ mode, min, max, reference, token }: Prop
 
   const submitLabel =
     mode === "new"
-      ? status === "sending" ? "Booking…" : "Book my free consultation"
+      ? status === "sending" ? "Booking…" : "Book my session"
       : status === "sending" ? "Moving…" : "Move to this time";
+
+  const stepDetails = mode === "new" ? 4 : 0;
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6" aria-describedby="booking-status">
+      {mode === "new" ? (
+        <fieldset>
+          <legend className={label}>1. Choose a session</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {types.map((t) => (
+              <label
+                key={t.slug}
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 ${
+                  type === t.slug ? "border-dp-navy bg-[#F3F3FA]" : "border-dp-line bg-white"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="session-type"
+                  value={t.slug}
+                  checked={type === t.slug}
+                  onChange={() => chooseType(t.slug)}
+                  className="mt-1 h-4 w-4"
+                />
+                <span>
+                  <span className="block font-bold text-dp-navy">{t.name}</span>
+                  <span className="block text-sm text-dp-ink-3">{t.minutes} minutes</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : (
+        <p className="text-[15px] font-semibold text-dp-navy">
+          {chosenType ? `${chosenType.name}, ${minutesLabel}` : "Your session"}
+        </p>
+      )}
+
       <div>
         <label htmlFor="booking-date" className={label}>
-          1. Choose a date <span className="font-normal text-dp-ink-3">(Nairobi time)</span>
+          {mode === "new" ? "2" : "1"}. Choose a date <span className="font-normal text-dp-ink-3">(Nairobi time)</span>
         </label>
         <input
           id="booking-date"
@@ -136,16 +191,13 @@ export default function BookingPicker({ mode, min, max, reference, token }: Prop
           min={min}
           max={max}
           value={date}
-          onChange={(e) => {
-            setDate(e.target.value);
-            loadSlots(e.target.value);
-          }}
+          onChange={(e) => chooseDate(e.target.value)}
           className={field}
         />
       </div>
 
       <fieldset>
-        <legend className={label}>2. Choose a time</legend>
+        <legend className={label}>{mode === "new" ? "3" : "2"}. Choose a time</legend>
         {!date ? (
           <p className="text-[15px] text-dp-ink-3">Pick a date to see free times.</p>
         ) : loadingSlots ? (
@@ -185,7 +237,7 @@ export default function BookingPicker({ mode, min, max, reference, token }: Prop
 
       {mode === "new" ? (
         <fieldset className="space-y-4">
-          <legend className={label}>3. Your details</legend>
+          <legend className={label}>{stepDetails}. Your details</legend>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="b-name" className={label}>Name <span className="text-[#B42318]">*</span></label>
@@ -239,9 +291,6 @@ export default function BookingPicker({ mode, min, max, reference, token }: Prop
 
       <div id="booking-status" aria-live="polite">
         {error ? <p className="rounded-lg bg-[#FEF3F2] p-3 text-[15px] text-[#B42318]">{error}</p> : null}
-        {Object.values(fieldErrors).map((msg) => (
-          <p key={msg} className="text-sm text-[#B42318]">{msg}</p>
-        ))}
       </div>
 
       <button

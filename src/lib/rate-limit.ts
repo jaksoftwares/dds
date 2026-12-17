@@ -28,10 +28,17 @@ export async function consumeRateLimit(
   return count <= limit;
 }
 
-/** Hashed client IP, so raw addresses are not stored. */
+/**
+ * Hashed client IP, so raw addresses are not stored.
+ *
+ * Trust order: X-Real-IP, which the reverse proxy sets from the connection,
+ * then the last X-Forwarded-For entry (the one the proxy added). The first
+ * entry is never used: a visitor can send any value there.
+ */
 export async function clientIpHash(): Promise<string> {
   const h = await headers();
-  const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || h.get("x-real-ip") || "unknown";
+  const real = h.get("x-real-ip")?.trim();
+  const chain = h.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+  const ip = real || chain[chain.length - 1] || "unknown";
   return createHash("sha256").update(ip).digest("hex");
 }

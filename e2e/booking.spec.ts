@@ -35,7 +35,7 @@ test.describe("in-house booking", () => {
     await page.fill("#b-name", "Test Visitor");
     await page.fill("#b-email", "test.visitor@example.com");
     await page.locator('input[name="consent"]').first().check();
-    await page.getByRole("button", { name: "Book my free consultation" }).click();
+    await page.getByRole("button", { name: "Book my session" }).click();
     await page.waitForURL(/\/booking\/[A-Z0-9]{8}\?token=/);
     await expect(page.getByText("You're booked.")).toBeVisible();
 
@@ -76,5 +76,20 @@ test.describe("in-house booking", () => {
     await page.getByRole("button", { name: "Cancel this consultation" }).click();
     await page.getByRole("button", { name: "Yes, cancel it" }).click();
     await expect(page.getByText("Cancelled", { exact: true })).toBeVisible();
+  });
+
+  test("an advisory session is a 60 minute booking of its own type", async ({ request }) => {
+    await clearRateLimits();
+    const date = await firstOpenDate(request);
+    const types = await (await request.get(`/api/booking/slots?date=${date}&type=advisory`)).json();
+    const slot = types.slots[0];
+    const res = await request.post("/api/booking", {
+      data: { startsAt: slot.startsAt, type: "advisory", name: "Advisory Test", email: "advisory.test@example.com", consent: true, website: "" },
+    });
+    expect(res.status()).toBe(201);
+    const { redirectTo } = await res.json();
+    const page = await request.get(redirectTo);
+    const html = await page.text();
+    expect(html).toContain("Advisory session, 60 minutes");
   });
 });

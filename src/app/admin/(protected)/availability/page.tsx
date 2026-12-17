@@ -8,6 +8,7 @@ import {
   deleteAvailabilityBlock,
   deleteAvailabilityRule,
   saveBookingSettings,
+  saveBookingType,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +23,9 @@ function hm(minutes: number): string {
 const field = "min-h-10 rounded-lg border border-dp-line bg-white px-3 text-base";
 
 export default async function AvailabilityPage() {
-  const [settings, rules, blocks] = await Promise.all([
+  const [settings, types, rules, blocks] = await Promise.all([
     getSettings(),
+    db.select().from(schema.bookingTypes).orderBy(asc(schema.bookingTypes.sortOrder)),
     db.select().from(schema.availabilityRules).orderBy(asc(schema.availabilityRules.weekday), asc(schema.availabilityRules.startMinute)),
     db
       .select()
@@ -42,12 +44,37 @@ export default async function AvailabilityPage() {
       </div>
 
       <section className="rounded-xl border border-dp-line bg-white p-6">
+        <h2 className="mb-1 font-extrabold text-dp-navy">Session types</h2>
+        <p className="mb-4 text-sm text-dp-ink-3">
+          Visitors choose a type when booking. Inactive types are hidden from the public picker. Existing bookings are not changed.
+        </p>
+        <ul className="divide-y divide-dp-line">
+          {types.map((t) => (
+            <li key={t.slug} className="py-4">
+              <form action={saveBookingType} className="grid gap-3 sm:grid-cols-[1.4fr_0.8fr_auto_auto] sm:items-end">
+                <input type="hidden" name="slug" value={t.slug} />
+                <label className="text-sm font-semibold text-dp-navy">
+                  Name
+                  <input name="name" required maxLength={80} defaultValue={t.name} className={`${field} mt-1 block w-full`} />
+                </label>
+                <label className="text-sm font-semibold text-dp-navy">
+                  Minutes
+                  <input name="minutes" type="number" min={15} max={240} required defaultValue={t.minutes} className={`${field} mt-1 block w-full`} />
+                </label>
+                <label className="flex items-center gap-2 pb-2 text-sm font-semibold text-dp-navy">
+                  <input name="active" type="checkbox" defaultChecked={t.active} className="h-5 w-5" />
+                  Bookable
+                </label>
+                <button type="submit" className="min-h-10 rounded-lg bg-dp-navy px-4 text-sm font-bold text-white">Save</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="rounded-xl border border-dp-line bg-white p-6">
         <h2 className="mb-4 font-extrabold text-dp-navy">Booking settings</h2>
         <form action={saveBookingSettings} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="text-sm font-semibold text-dp-navy">
-            Session length (minutes)
-            <input name="slotMinutes" type="number" min={15} max={120} defaultValue={settings.slotMinutes} className={`${field} mt-1 block w-full`} />
-          </label>
           <label className="text-sm font-semibold text-dp-navy">
             Buffer between sessions (minutes)
             <input name="bufferMinutes" type="number" min={0} max={60} defaultValue={settings.bufferMinutes} className={`${field} mt-1 block w-full`} />
