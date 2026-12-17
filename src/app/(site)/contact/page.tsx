@@ -6,6 +6,8 @@ import EnquiryForm from "@/components/site/EnquiryForm";
 import { NEED_OPTIONS } from "@/content/needs";
 import WhatsAppIcon from "@/components/site/WhatsAppIcon";
 import { SITE, whatsappUrl } from "@/content/site";
+import BookingPicker from "@/components/site/BookingPicker";
+import { bookingDateRange } from "@/lib/booking/service";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -18,6 +20,7 @@ type Props = { searchParams: Promise<{ need?: string }> };
 export default async function ContactPage({ searchParams }: Props) {
   const { need } = await searchParams;
   const defaultNeed = NEED_OPTIONS.some((o) => o.value === need) ? need : undefined;
+  const range = await bookingDateRange();
 
   return (
     <>
@@ -48,8 +51,8 @@ export default async function ContactPage({ searchParams }: Props) {
           <div id="book" className="scroll-mt-28 space-y-6">
             <h2 className="text-2xl font-extrabold text-dp-navy sm:text-3xl">Book a free consultation</h2>
             <p className="text-[16px] text-dp-ink-3">
-              Send us your details and we will confirm a time for a free 30-minute consultation. Booking directly from
-              this page is coming soon.
+              Pick a time that suits you. You get an instant confirmation, a calendar file, and a link to move or cancel
+              the booking. Not sure what to book? Send us a message instead.
             </p>
             <ul className="space-y-4 text-[15px] text-dp-ink-2">
               <li className="flex gap-3">
@@ -75,7 +78,15 @@ export default async function ContactPage({ searchParams }: Props) {
             </ul>
           </div>
 
-          <EnquiryForm defaultNeed={defaultNeed} />
+          <div className="space-y-12">
+            <div className="rounded-xl bg-white p-6 shadow-sm sm:p-8">
+              <BookingPicker mode="new" min={range.min} max={range.max} />
+            </div>
+            <div id="message" className="scroll-mt-28">
+              <h2 className="mb-6 text-2xl font-extrabold text-dp-navy">Or send us a message</h2>
+              <EnquiryForm defaultNeed={defaultNeed} />
+            </div>
+          </div>
         </div>
       </Section>
     </>

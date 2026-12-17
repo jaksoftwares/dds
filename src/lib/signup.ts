@@ -2,12 +2,14 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { clientIpHash, consumeRateLimit } from "@/lib/rate-limit";
+import { attributionSchema, safeSourcePath } from "@/lib/attribution";
 
 const signupSchema = z.object({
   type: z.enum(["newsletter", "product_notify"]),
   email: z.string().trim().email("Enter a valid email address").max(254),
   consent: z.boolean(),
   website: z.string().optional(),
+  ...attributionSchema.shape,
 });
 
 export type SignupResult = { ok: boolean; status: number; message: string };
@@ -48,7 +50,10 @@ export async function handleSignup(body: unknown): Promise<SignupResult> {
       type: v.type,
       email: v.email,
       consentAt: new Date(),
-      sourcePath: v.type === "product_notify" ? "/products" : "/",
+      sourcePath: safeSourcePath(v.source_path) ?? (v.type === "product_notify" ? "/products" : "/"),
+      utmSource: v.utm_source || null,
+      utmMedium: v.utm_medium || null,
+      utmCampaign: v.utm_campaign || null,
       ipHash,
     });
   }

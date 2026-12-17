@@ -8,6 +8,13 @@
       "when": 1797533413671,
       "tag": "0000_yielding_synch",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797537199156,
+      "tag": "0001_booking_and_team",
+      "breakpoints": true
     }
   ]
 }

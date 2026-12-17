@@ -3,6 +3,7 @@ import * as postmark from "postmark";
 import { db, schema } from "@/db";
 import { SITE } from "@/content/site";
 import { clientIpHash, consumeRateLimit } from "@/lib/rate-limit";
+import { attributionSchema, safeSourcePath } from "@/lib/attribution";
 
 // Accepts the field names used by the current forms and the new ones.
 const enquirySchema = z
@@ -22,6 +23,7 @@ const enquirySchema = z
     consent: z.boolean().optional(),
     // Honeypot: real visitors leave this empty.
     website: z.string().optional(),
+    ...attributionSchema.shape,
   })
   .transform((v) => ({
     name: v.name ?? v.from_name ?? null,
@@ -34,6 +36,10 @@ const enquirySchema = z
     message: v.message,
     consent: v.consent === true,
     honeypot: v.website ?? "",
+    sourcePath: safeSourcePath(v.source_path),
+    utmSource: v.utm_source || null,
+    utmMedium: v.utm_medium || null,
+    utmCampaign: v.utm_campaign || null,
   }))
   .refine((v) => v.email.length > 0, { message: "Enter a valid email address", path: ["email"] });
 
@@ -87,7 +93,10 @@ export async function handleEnquiry(body: unknown, sourcePath = "/contact"): Pro
     budgetBand: v.budgetBand,
     message: v.message,
     consentAt: v.consent ? new Date() : null,
-    sourcePath,
+    sourcePath: v.sourcePath ?? sourcePath,
+    utmSource: v.utmSource,
+    utmMedium: v.utmMedium,
+    utmCampaign: v.utmCampaign,
     ipHash,
   });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { currentAttribution } from "@/lib/attribution";
 import { useState, type FormEvent } from "react";
 
 type Props = {
@@ -29,6 +30,7 @@ export default function SignupForm({ type, heading, body, buttonLabel = "Subscri
           email: data.get("email"),
           consent: data.get("consent") === "on",
           website: data.get("website"),
+          ...currentAttribution(),
         }),
       });
       const json = (await res.json()) as { message: string };

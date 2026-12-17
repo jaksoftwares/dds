@@ -8,6 +8,7 @@ import {
   timestamp,
   uuid,
   varchar,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 // Staff accounts. There is no public sign-up; accounts are created by the
@@ -70,6 +71,7 @@ export const leads = pgTable(
     budgetBand: varchar("budget_band", { length: 40 }),
     message: text("message"),
     consentAt: timestamp("consent_at", { withTimezone: true }),
+    bookingId: uuid("booking_id").references((): AnyPgColumn => bookings.id, { onDelete: "set null" }),
     sourcePath: varchar("source_path", { length: 200 }),
     utmSource: varchar("utm_source", { length: 100 }),
     utmMedium: varchar("utm_medium", { length: 100 }),
@@ -113,3 +115,80 @@ export const teamMembers = pgTable("team_members", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ---- In-house booking (plan 7.6) -------------------------------------------
+
+// One row. Times are stored as timestamptz (UTC) and shown in Africa/Nairobi.
+export const bookingSettings = pgTable("booking_settings", {
+  id: integer("id").primaryKey().default(1),
+  slotMinutes: integer("slot_minutes").notNull().default(30),
+  bufferMinutes: integer("buffer_minutes").notNull().default(10),
+  minNoticeHours: integer("min_notice_hours").notNull().default(24),
+  maxDaysAhead: integer("max_days_ahead").notNull().default(60),
+  cancelCutoffHours: integer("cancel_cutoff_hours").notNull().default(12),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Weekly opening windows. weekday: 0 = Sunday ... 6 = Saturday (Nairobi time).
+// start and end are minutes after midnight, Nairobi time.
+export const availabilityRules = pgTable(
+  "availability_rules",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    weekday: integer("weekday").notNull(),
+    startMinute: integer("start_minute").notNull(),
+    endMinute: integer("end_minute").notNull(),
+  },
+  (t) => [index("availability_rules_weekday_idx").on(t.weekday)]
+);
+
+// One-off blocked periods: holidays, travel, internal work.
+export const availabilityBlocks = pgTable("availability_blocks", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  reason: varchar("reason", { length: 160 }).notNull().default(""),
+});
+
+export const bookingStatusEnum = pgEnum("booking_status", [
+  "confirmed",
+  "cancelled",
+  "completed",
+  "no_show",
+]);
+
+// A booking. The exclusion constraint that stops double-booking is added in
+// the migration (see drizzle/0001_*.sql), because Drizzle cannot express it:
+//   EXCLUDE USING gist (tstzrange(starts_at, blocked_until) WITH &&)
+//   WHERE (status = 'confirmed')
+// blocked_until = ends_at + buffer, so the buffer between sessions is enforced too.
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    reference: varchar("reference", { length: 12 }).notNull().unique(),
+    status: bookingStatusEnum("status").notNull().default("confirmed"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    blockedUntil: timestamp("blocked_until", { withTimezone: true }).notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    email: varchar("email", { length: 254 }).notNull(),
+    phone: varchar("phone", { length: 32 }),
+    organization: varchar("organization", { length: 160 }),
+    sector: varchar("sector", { length: 80 }),
+    need: varchar("need", { length: 40 }),
+    message: text("message"),
+    consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
+    manageTokenHash: varchar("manage_token_hash", { length: 64 }).notNull().unique(),
+    rescheduledFromId: uuid("rescheduled_from_id").references((): AnyPgColumn => bookings.id, {
+      onDelete: "set null",
+    }),
+    reminder24hSentAt: timestamp("reminder_24h_sent_at", { withTimezone: true }),
+    reminder1hSentAt: timestamp("reminder_1h_sent_at", { withTimezone: true }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    ipHash: varchar("ip_hash", { length: 64 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("bookings_starts_idx").on(t.startsAt)]
+);

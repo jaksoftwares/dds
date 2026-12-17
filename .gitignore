@@ -47,3 +47,6 @@ next-env.d.ts
 
 # Commit the example env file (contains placeholders only)
 !.env.example
+
+# Uploaded team photos (created at runtime)
+uploads/

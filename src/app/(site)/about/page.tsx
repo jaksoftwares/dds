@@ -4,6 +4,10 @@ import ButtonLink from "@/components/site/ButtonLink";
 import Section from "@/components/site/Section";
 import SectionHeader from "@/components/site/SectionHeader";
 import { whyDovepeak } from "@/content/approach";
+import { getPublishedTeam } from "@/lib/team";
+
+// Reads the team from the database, so it must render per request.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "About",
@@ -27,7 +31,8 @@ const numbers = [
   { value: "4", label: "Integrated service pillars" },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const team = await getPublishedTeam();
   return (
     <>
       <Section tone="navy">
@@ -87,21 +92,29 @@ export default function AboutPage() {
         </ul>
       </Section>
 
-      <Section tone="light">
-        <SectionHeader eyebrow="Leadership" title="Our founder." />
-        <div className="mt-12 flex flex-col gap-8 rounded-xl border border-dp-line bg-dp-white p-8 sm:flex-row sm:items-center">
-          <div className="relative h-40 w-40 shrink-0 overflow-hidden rounded-full bg-dp-offwhite">
-            <Image src="/about/Joseph-Kirika.jpg" alt="Joseph Kirika" fill sizes="160px" className="object-cover" />
-          </div>
-          <div>
-            <h3 className="text-2xl font-extrabold text-dp-navy">Joseph Kirika</h3>
-            <p className="mt-1 font-bold text-dp-orange-text">Founder &amp; CEO</p>
-            <p className="mt-3 max-w-xl text-[15px] text-dp-ink-3">
-              Leads Dovepeak Technologies&apos; vision, strategy and growth.
-            </p>
-          </div>
-        </div>
-      </Section>
+      {team.length > 0 ? (
+        <Section tone="light">
+          <SectionHeader eyebrow="Leadership" title={team.length === 1 ? "Our founder." : "Our team."} />
+          <ul className="mt-12 grid gap-6 md:grid-cols-2">
+            {team.map((m) => (
+              <li key={m.id} className="flex flex-col gap-6 rounded-xl border border-dp-line bg-dp-white p-8 sm:flex-row sm:items-start">
+                <div className="relative flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-full bg-dp-offwhite text-3xl font-extrabold text-dp-navy">
+                  {m.photoPath ? (
+                    <Image src={m.photoPath} alt={m.name} fill sizes="128px" className="object-cover" unoptimized />
+                  ) : (
+                    <span aria-hidden="true">{m.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-2xl font-extrabold text-dp-navy">{m.name}</h3>
+                  <p className="mt-1 font-bold text-dp-orange-text">{m.role}</p>
+                  {m.bio ? <p className="mt-3 text-[15px] text-dp-ink-3">{m.bio}</p> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
 
       <Section tone="white">
         <SectionHeader eyebrow="Why Dovepeak" title="Business-first technology, built to last." />

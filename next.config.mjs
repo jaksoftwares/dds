@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Team photos are uploaded through a server action (2 MB limit enforced in code).
+  experimental: {
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   // Remove console output in production, but keep errors.
   compiler: {
     removeConsole:

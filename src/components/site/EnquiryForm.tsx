@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { SITE } from "@/content/site";
 import { sectors } from "@/content/sectors";
 import { NEED_OPTIONS } from "@/content/needs";
+import { currentAttribution } from "@/lib/attribution";
 
 const BUDGET_OPTIONS = [
   "Under KES 100,000",
@@ -37,6 +38,7 @@ export default function EnquiryForm({ defaultNeed }: { defaultNeed?: string }) {
       message: String(data.get("message") ?? ""),
       consent: data.get("consent") === "on",
       website: String(data.get("website") ?? ""),
+      ...currentAttribution(),
     };
 
     const next: Record<string, string> = {};
