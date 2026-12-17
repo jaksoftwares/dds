@@ -15,6 +15,13 @@
       "when": 1797537199156,
       "tag": "0001_booking_and_team",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797538483943,
+      "tag": "0002_staff_invites",
+      "breakpoints": true
     }
   ]
 }

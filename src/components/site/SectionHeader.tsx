@@ -7,6 +7,7 @@ export default function SectionHeader({
   tone = "light",
   headingId,
   align = "left",
+  as: Heading = "h2",
 }: {
   eyebrow?: string;
   title: string;
@@ -14,6 +15,8 @@ export default function SectionHeader({
   tone?: "navy" | "light" | "white";
   headingId?: string;
   align?: "left" | "center";
+  /** Use "h1" for the opening heading of a page. Sections use the default h2. */
+  as?: "h1" | "h2";
 }) {
   const onNavy = tone === "navy";
   return (
@@ -25,12 +28,12 @@ export default function SectionHeader({
           {eyebrow}
         </p>
       ) : null}
-      <h2
+      <Heading
         id={headingId}
         className={`text-[30px] leading-tight font-extrabold tracking-tight sm:text-[40px] ${onNavy ? "text-dp-offwhite" : "text-dp-navy"}`}
       >
         {title}
-      </h2>
+      </Heading>
       {intro ? (
         <div className={`text-base leading-relaxed sm:text-lg ${onNavy ? "text-dp-on-navy-2" : "text-dp-ink-3"}`}>
           {intro}

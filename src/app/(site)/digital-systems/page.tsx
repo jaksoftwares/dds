@@ -3,6 +3,8 @@ import ButtonLink from "@/components/site/ButtonLink";
 import Section from "@/components/site/Section";
 import SectionHeader from "@/components/site/SectionHeader";
 import { systems, includedWithEverySystem } from "@/content/systems";
+import JsonLd from "@/components/site/JsonLd";
+import { digitalSystemsSchema } from "@/lib/schema-org";
 
 export const metadata: Metadata = {
   title: "Digital Systems",
@@ -14,8 +16,9 @@ export const metadata: Metadata = {
 export default function DigitalSystemsPage() {
   return (
     <>
+      <JsonLd data={digitalSystemsSchema()} />
       <Section tone="navy">
-        <SectionHeader
+        <SectionHeader as="h1"
           tone="navy"
           eyebrow="Pillar 01"
           title="The systems organizations run on."

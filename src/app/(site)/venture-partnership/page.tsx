@@ -14,7 +14,7 @@ export default function VenturePartnershipPage() {
   return (
     <>
       <Section tone="navy">
-        <SectionHeader
+        <SectionHeader as="h1"
           tone="navy"
           eyebrow="Pillar 03"
           title="From idea to established enterprise."

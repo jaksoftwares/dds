@@ -13,7 +13,7 @@ export default function ProductsPage() {
   return (
     <>
       <Section tone="navy">
-        <SectionHeader
+        <SectionHeader as="h1"
           tone="navy"
           eyebrow="Pillar 04"
           title="Digital products for sustainability and efficiency."

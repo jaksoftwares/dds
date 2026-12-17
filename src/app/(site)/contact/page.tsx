@@ -25,7 +25,7 @@ export default async function ContactPage({ searchParams }: Props) {
   return (
     <>
       <Section tone="navy">
-        <SectionHeader
+        <SectionHeader as="h1"
           tone="navy"
           eyebrow="Contact"
           title="Let's build together."

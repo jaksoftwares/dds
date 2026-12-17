@@ -14,7 +14,7 @@ export default function AdvisoryPage() {
   return (
     <>
       <Section tone="navy">
-        <SectionHeader
+        <SectionHeader as="h1"
           tone="navy"
           eyebrow="Pillar 02"
           title="Clear direction for every technology decision."

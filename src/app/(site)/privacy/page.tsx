@@ -34,7 +34,7 @@ export default function PrivacyPage() {
 
         <h2 className="pt-4 text-2xl font-bold text-dp-navy">How long we keep it</h2>
         <p>
-          Enquiry and sign-up records are kept for 24 months after the last contact, then deleted.
+          Enquiry, sign-up and booking records are kept for 24 months after the last contact, then deleted. Booking reminders are sent from the booking record and are not kept separately.
         </p>
 
         <h2 className="pt-4 text-2xl font-bold text-dp-navy">Your rights</h2>

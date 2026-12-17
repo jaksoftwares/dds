@@ -17,7 +17,8 @@ export const staffUsers = pgTable("staff_users", {
   id: uuid("id").defaultRandom().primaryKey(),
   email: varchar("email", { length: 254 }).notNull().unique(),
   name: varchar("name", { length: 120 }).notNull(),
-  passwordHash: text("password_hash").notNull(),
+  // Null until the invited person sets a password. Sign-in rejects null.
+  passwordHash: text("password_hash"),
   role: varchar("role", { length: 20 }).notNull().default("admin"),
   disabledAt: timestamp("disabled_at", { withTimezone: true }),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
@@ -37,6 +38,23 @@ export const staffSessions = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("staff_sessions_user_idx").on(t.userId)]
+);
+
+// One-time links that let an invited person choose their password. Only a
+// hash of the token is stored. Each link works once and expires after 24 hours.
+export const staffInvites = pgTable(
+  "staff_invites",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => staffUsers.id, { onDelete: "cascade" }),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("staff_invites_user_idx").on(t.userId)]
 );
 
 export const leadTypeEnum = pgEnum("lead_type", [

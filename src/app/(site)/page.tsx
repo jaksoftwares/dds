@@ -105,7 +105,7 @@ export default function HomePage() {
           {numbers.map((n) => (
             <div key={n.label} className="text-center lg:text-left">
               <dt className="order-2 mt-2 text-[15px] text-dp-ink-3">{n.label}</dt>
-              <dd className="text-[40px] font-extrabold text-dp-orange">{n.value}</dd>
+              <dd className="text-[40px] font-extrabold text-dp-orange-text">{n.value}</dd>
             </div>
           ))}
         </dl>

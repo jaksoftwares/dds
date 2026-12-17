@@ -14,7 +14,7 @@ export default function ApproachPage() {
   return (
     <>
       <Section tone="navy">
-        <SectionHeader tone="navy" eyebrow="How we work" title="A proven method, from discovery to growth." />
+        <SectionHeader as="h1" tone="navy" eyebrow="How we work" title="A proven method, from discovery to growth." />
       </Section>
       <Section tone="light">
         <ol className="grid gap-5 lg:grid-cols-5">

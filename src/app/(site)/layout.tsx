@@ -2,6 +2,10 @@ import Header from "@/components/site/Header";
 import Footer from "@/components/site/Footer";
 import { SITE, whatsappUrl } from "@/content/site";
 import WhatsAppIcon from "@/components/site/WhatsAppIcon";
+import CookieNotice from "@/components/site/CookieNotice";
+import Analytics from "@/components/site/Analytics";
+import JsonLd from "@/components/site/JsonLd";
+import { organizationSchema } from "@/lib/schema-org";
 
 // Public site chrome. Lives in a route group, so /admin never shows it.
 export default function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -13,6 +17,7 @@ export default function SiteLayout({ children }: Readonly<{ children: React.Reac
       >
         Skip to content
       </a>
+      <JsonLd data={organizationSchema()} />
       <Header />
       <main id="main">{children}</main>
       <Footer />
@@ -25,6 +30,8 @@ export default function SiteLayout({ children }: Readonly<{ children: React.Reac
       >
         <WhatsAppIcon className="h-7 w-7" />
       </a>
+      <CookieNotice />
+      <Analytics />
     </>
   );
 }

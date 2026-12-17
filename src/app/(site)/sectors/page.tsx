@@ -15,7 +15,7 @@ export default function SectorsPage() {
   return (
     <>
       <Section tone="navy">
-        <SectionHeader
+        <SectionHeader as="h1"
           tone="navy"
           eyebrow="Sectors"
           title="Built for every sector of the economy."

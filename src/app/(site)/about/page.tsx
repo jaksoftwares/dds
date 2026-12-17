@@ -36,7 +36,7 @@ export default async function AboutPage() {
   return (
     <>
       <Section tone="navy">
-        <SectionHeader tone="navy" eyebrow="About Dovepeak Technologies" title="A technology partner for the digital era." />
+        <SectionHeader as="h1" tone="navy" eyebrow="About Dovepeak Technologies" title="A technology partner for the digital era." />
         <div className="mt-8 max-w-3xl space-y-4 text-lg leading-relaxed text-dp-on-navy-2">
           <p>
             Dovepeak Technologies is a technology company based in Nairobi, Kenya, serving clients locally and globally.
@@ -54,7 +54,7 @@ export default async function AboutPage() {
         <dl className="grid grid-cols-2 gap-8 lg:grid-cols-4">
           {numbers.map((n) => (
             <div key={n.label}>
-              <dd className="text-[40px] font-extrabold text-dp-orange">{n.value}</dd>
+              <dd className="text-[40px] font-extrabold text-dp-orange-text">{n.value}</dd>
               <dt className="mt-1 text-[15px] text-dp-ink-3">{n.label}</dt>
             </div>
           ))}

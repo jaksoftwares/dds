@@ -50,3 +50,7 @@ next-env.d.ts
 
 # Uploaded team photos (created at runtime)
 uploads/
+
+# Playwright output
+test-results/
+playwright-report/

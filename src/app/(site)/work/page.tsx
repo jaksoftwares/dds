@@ -17,7 +17,7 @@ export default function WorkPage() {
   return (
     <>
       <Section tone="navy">
-        <SectionHeader tone="navy" eyebrow="Work" title="Systems in use." intro="A selection of the systems we have built and supported." />
+        <SectionHeader as="h1" tone="navy" eyebrow="Work" title="Systems in use." intro="A selection of the systems we have built and supported." />
       </Section>
       <Section tone="light">
         <ul className="grid gap-6 sm:grid-cols-2">

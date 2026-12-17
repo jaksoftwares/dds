@@ -34,10 +34,41 @@ const nextConfig = {
     ];
   },
   async headers() {
+    // Analytics hosts are allowed only when their IDs are set at build time.
+    const gaOn = /^G-[A-Z0-9]{4,20}$/.test(process.env.NEXT_PUBLIC_GA_ID ?? "");
+    const metaOn = /^\d{5,20}$/.test(process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "");
+    const scriptHosts = [
+      ...(gaOn ? ["https://www.googletagmanager.com"] : []),
+      ...(metaOn ? ["https://connect.facebook.net"] : []),
+    ];
+    const connectHosts = [
+      ...(gaOn ? ["https://www.google-analytics.com", "https://*.google-analytics.com", "https://*.analytics.google.com", "https://www.googletagmanager.com"] : []),
+      ...(metaOn ? ["https://www.facebook.com"] : []),
+    ];
+    const imgHosts = [
+      ...(gaOn ? ["https://www.google-analytics.com", "https://www.googletagmanager.com"] : []),
+      ...(metaOn ? ["https://www.facebook.com"] : []),
+    ];
+    const csp = [
+      "default-src 'self'",
+      // 'unsafe-inline' is needed for Next.js hydration scripts; nonces would need per-request rendering.
+      `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV !== "production" ? " 'unsafe-eval'" : ""} ${scriptHosts.join(" ")}`.trim(),
+      "style-src 'self' 'unsafe-inline'",
+      `img-src 'self' data: blob: ${imgHosts.join(" ")}`.trim(),
+      "font-src 'self' data:",
+      `connect-src 'self' ${connectHosts.join(" ")}`.trim(),
+      "frame-src 'none'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'self'",
+    ].join("; ");
     return [
       {
         source: "/:path*",
         headers: [
+          { key: "Content-Security-Policy", value: csp },
+          { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
