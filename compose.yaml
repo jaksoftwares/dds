@@ -1,0 +1,163 @@
+# Production stack for one server. Values come from .env (see .env.example).
+#
+#   docker compose --profile edge up -d      # full stack with HTTPS (production)
+#   docker compose up -d                     # app without the public edge (local checks)
+#
+# Only the edge publishes ports to the internet. The database has no published
+# port. The app is bound to localhost and reached through the edge.
+
+name: dovepeak-web
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app-image: &app-image
+  image: ${APP_IMAGE:-dovepeak-web:local}
+
+x-app-build: &app-build
+  build:
+    context: .
+    args:
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://dovepeaktechnologies.com}
+      NEXT_PUBLIC_GA_ID: ${NEXT_PUBLIC_GA_ID:-}
+      NEXT_PUBLIC_META_PIXEL_ID: ${NEXT_PUBLIC_META_PIXEL_ID:-}
+
+x-database-url: &database-url
+  DATABASE_URL: postgres://${POSTGRES_USER:-dovepeak}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-dovepeak}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dovepeak}
+      POSTGRES_USER: ${POSTGRES_USER:-dovepeak}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+    logging: *logging
+
+  # Applies database migrations, then exits. The app starts only after this succeeds.
+  migrate:
+    <<: [*app-image, *app-build]
+    command: ["node_modules/.bin/tsx", "scripts/migrate.ts"]
+    env_file: .env
+    environment:
+      <<: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    networks: [internal]
+    logging: *logging
+
+  app:
+    <<: [*app-image, *app-build]
+    env_file: .env
+    environment:
+      <<: *database-url
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      - uploads:/app/uploads
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    security_opt:
+      - no-new-privileges:true
+    networks: [internal]
+    logging: *logging
+
+  # Sends consultation reminders every 10 minutes. Each reminder is sent once.
+  reminders:
+    <<: *app-image
+    env_file: .env
+    environment:
+      <<: *database-url
+    command: ["sh", "scripts/reminders-loop.sh"]
+    healthcheck:
+      disable: true # inherits the web HEALTHCHECK from the image; this service runs no web server
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks: [internal]
+    logging: *logging
+
+  # Daily encrypted database backups to the backups volume.
+  backup:
+    build: docker/backup
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-dovepeak}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-dovepeak}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?Set BACKUP_PASSPHRASE in .env}
+      RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    volumes:
+      - backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks: [internal]
+    logging: *logging
+
+  # Public entry point: HTTPS, redirects, and the old domains.
+  edge:
+    image: nginx:1.27-alpine
+    profiles: [edge]
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+    restart: unless-stopped
+    networks: [internal, public]
+    logging: *logging
+
+  # Renews certificates twice a day. Nginx picks up renewed certificates on reload.
+  certbot:
+    image: certbot/certbot:latest
+    profiles: [edge]
+    entrypoint: ["sh", "/renew.sh"]
+    volumes:
+      - ./docker/certbot/renew.sh:/renew.sh:ro
+      - /etc/letsencrypt:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    restart: unless-stopped
+    networks: [internal]
+    logging: *logging
+
+volumes:
+  pgdata:
+  uploads:
+  backups:
+  certbot-www:
+
+networks:
+  # Outbound internet access is needed (Postmark). The database has no published port,
+  # so it is reachable only from the other containers.
+  internal:
+  public:

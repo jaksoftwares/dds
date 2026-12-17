@@ -54,3 +54,6 @@ uploads/
 # Playwright output
 test-results/
 playwright-report/
+
+# Local-only Compose override (exposes Postgres on localhost for test runs). Never deploy it.
+compose.local.yaml

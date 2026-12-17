@@ -1,0 +1,159 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "rebuild/**"]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_NAME: ghcr.io/jaksoftwares/dovepeak-web
+  NODE_VERSION: "20"
+
+jobs:
+  quality:
+    name: Typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+
+  e2e:
+    name: Database tests and end-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: dovepeak
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: dovepeak
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U dovepeak -d dovepeak"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://dovepeak:ci-only-password@127.0.0.1:5432/dovepeak
+      NEXT_PUBLIC_SITE_URL: http://localhost:3100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Apply migrations
+        run: npm run db:migrate:prod
+      - name: Build
+        run: npm run build
+      - name: Database concurrency tests
+        run: npm run test:db
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  image:
+    name: Build container image and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose file
+        run: docker compose -f compose.yaml config --quiet
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          BACKUP_PASSPHRASE: ci-only-passphrase
+          APP_IMAGE: dovepeak-web:ci
+      - name: Build image
+        run: docker build -t dovepeak-web:ci .
+      - name: Start the stack from the image
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          BACKUP_PASSPHRASE: ci-only-passphrase
+          APP_IMAGE: dovepeak-web:ci
+          APP_PORT: "3000"
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        run: |
+          printf '%s\n' \
+            "POSTGRES_PASSWORD=$POSTGRES_PASSWORD" \
+            "BACKUP_PASSPHRASE=$BACKUP_PASSPHRASE" \
+            "APP_IMAGE=$APP_IMAGE" \
+            "APP_PORT=$APP_PORT" \
+            "NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL" > .env
+          # Waiting on app starts its dependencies too (database, then migrations, which must exit 0).
+          docker compose -f compose.yaml up -d --wait --wait-timeout 300 app
+      - name: Check health through the container
+        run: |
+          curl -fsS http://127.0.0.1:3000/api/health
+          echo
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f compose.yaml logs --no-color
+      - name: Tear down
+        if: always()
+        run: docker compose -f compose.yaml down -v --remove-orphans
+
+  publish:
+    name: Publish image to GHCR
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    needs: [quality, e2e, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,format=short
+            type=ref,event=tag
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL }}
+            NEXT_PUBLIC_GA_ID=${{ vars.NEXT_PUBLIC_GA_ID }}
+            NEXT_PUBLIC_META_PIXEL_ID=${{ vars.NEXT_PUBLIC_META_PIXEL_ID }}

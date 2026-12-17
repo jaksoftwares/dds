@@ -1,0 +1,19 @@
+# Keep the build context small and free of secrets.
+.git
+.github
+.next
+node_modules
+uploads
+test-results
+playwright-report
+coverage
+docs
+e2e
+playwright.config.ts
+docker
+deploy
+backups
+.env
+.env.*
+!.env.example
+*.log
