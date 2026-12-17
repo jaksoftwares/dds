@@ -5,7 +5,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { CreditCard, ReceiptText, ArrowUpRight, DollarSign, Clock } from "lucide-react";
 import Link from "next/link";
-import { MockPaymentModal } from "./MockPaymentModal";
 
 export default async function ClientFinancialsPage() {
   const supabase = await createClient();
@@ -92,9 +91,7 @@ export default async function ClientFinancialsPage() {
                           {formatCurrency(invoice.amount)}
                         </p>
                       </div>
-                      {invoice.status === "pending" || invoice.status === "overdue" ? (
-                        <MockPaymentModal invoice={invoice} />
-                      ) : (
+                      {invoice.status === "pending" || invoice.status === "overdue" ? null : (
                         <Button size="sm" variant="outline" className="gap-2">
                           <ReceiptText className="w-4 h-4" />
                           Receipt
