@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
-import Script from "next/script";
+import { Open_Sans } from "next/font/google";
 import { FaWhatsapp } from "react-icons/fa";
 
 import { Footer, Header } from "@/components";
@@ -8,43 +7,40 @@ import ContactUsDialog from "@/components/home/ContactUsDialog";
 import { ContactUsDialogProvider } from "@/context/useContactUsModal";
 import LayoutVisibilityController from "@/components/core/LayoutVisibilityController";
 import MainPaddingController from "@/components/core/MainPaddingController";
-import NextTopLoader from 'nextjs-toploader';
+import NextTopLoader from "nextjs-toploader";
+import { SITE, whatsappUrl } from "@/content/site";
 import "./globals.css";
 
-// Load local fonts
-const geistSans = localFont({
-  src: "./../fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
-});
-const geistMono = localFont({
-  src: "./../fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
-  weight: "100 900",
+// Brand typeface: Open Sans only (brief section 4). Self-hosted at build time.
+const openSans = Open_Sans({
+  subsets: ["latin"],
+  weight: ["300", "400", "600", "700", "800"],
+  variable: "--font-sans",
+  display: "swap",
 });
 
-// Metadata
 export const metadata: Metadata = {
-  title: "Dovepeak Digital Solutions",
-  description:
-    "Dovepeak Digital is a tech-forward digital agency delivering innovative web, software, and automation solutions. Empowering businesses to grow with smart, scalable, and modern digital strategies.",
+  metadataBase: new URL(`https://${SITE.domain}`),
+  title: {
+    default: `${SITE.name} | Digital systems and partnership for growth`,
+    template: `%s | ${SITE.name}`,
+  },
+  description: SITE.description,
   icons: {
-    icon: "/favicon.ico",
+    icon: "/brand/logos/favicon-32.png",
+    apple: "/brand/logos/favicon-512.png",
   },
 };
 
-// Layout component
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <NextTopLoader color="#ea580c" showSpinner={false} />
+    <html lang="en" className={openSans.variable}>
+      <body className="antialiased">
+        <NextTopLoader color="#FF6300" showSpinner={false} />
         <ContactUsDialogProvider>
           <ContactUsDialog />
 
@@ -53,49 +49,24 @@ export default function RootLayout({
             <Header />
           </LayoutVisibilityController>
 
-          {/* Always render page content; padding is controlled per-route */}
           <MainPaddingController>{children}</MainPaddingController>
 
           <LayoutVisibilityController>
             <Footer />
 
-            {/* WhatsApp Floating Button */}
+            {/* Floating WhatsApp button on every public page (brief section 5) */}
             <a
-              href="https://wa.me/254115749711"
+              href={whatsappUrl()}
               target="_blank"
               rel="noopener noreferrer"
-              className="fixed bottom-6 right-6 z-50 flex items-center justify-center w-14 h-14 rounded-full bg-green-500 hover:bg-green-600 text-white shadow-lg transition-all"
-              aria-label="Chat with us on WhatsApp"
+              className="fixed right-6 bottom-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#2F821A] text-white shadow-lg transition-colors hover:bg-[#256d15]"
+              aria-label="WhatsApp Dovepeak Technologies"
             >
-              <FaWhatsapp className="text-2xl" />
+              <FaWhatsapp className="text-2xl" aria-hidden="true" />
             </a>
-
-            {/* Tawk.to Live Chat Script */}
-            {/* <Script id="tawk-to" strategy="afterInteractive">
-              {\`
-                var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
-                (function(){
-                  var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
-                  s1.async=true;
-                  s1.src='https://embed.tawk.to/68443893706334190d7999f3/1it57q0ei';
-                  s1.charset='UTF-8';
-                  s1.setAttribute('crossorigin','*');
-                  s0.parentNode.insertBefore(s1,s0);
-                })();
-              \`}
-            </Script> */}
           </LayoutVisibilityController>
         </ContactUsDialogProvider>
       </body>
     </html>
   );
 }
-
-
-
-// <!--Start of Tawk.to Script-->
-// <script type="text/javascript">
-// var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
-// (function(){
-// var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
-// s1.async=true;

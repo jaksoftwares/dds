@@ -15,7 +15,7 @@ const URLS = {
   
   // backend
   email: "/api/email",
-  contactApi: "/api/contact",
+  contactApi: "/api/enquiry",
 };
 
 export default URLS;

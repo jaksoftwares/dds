@@ -44,3 +44,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Commit the example env file (contains placeholders only)
+!.env.example

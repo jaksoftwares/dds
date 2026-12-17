@@ -83,10 +83,11 @@ const ContactUsDialog = () => {
   // Submission status: idle | sending | sent
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
 
-  // Load form data from localStorage
+  // Load form data from localStorage. The form is rebuilt in Phase 2 and this draft logic goes with it.
   useEffect(() => {
     const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (savedData) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFormData(JSON.parse(savedData));
     }
   }, []);
@@ -149,7 +150,7 @@ const ContactUsDialog = () => {
     }
 
     try {
-      const response = await fetch("/api/getQuote", {
+      const response = await fetch("/api/enquiry", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

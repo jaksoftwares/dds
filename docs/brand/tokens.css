@@ -1,0 +1,72 @@
+/* Dovepeak Technologies — brand design tokens
+   Source: Dovepeak brand guidelines. Do not add new brand colors. */
+
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700;800&display=swap');
+
+:root {
+  /* Core brand colors */
+  --dp-navy: #000027;        /* primary: hero, footer, dark sections, headings on light */
+  --dp-orange: #FF6300;      /* accent: buttons, key numbers, highlights */
+  --dp-offwhite: #F8F8FF;    /* light background, text on navy */
+  --dp-green: #2F821A;       /* success states and results figures only */
+
+  /* Supporting tones */
+  --dp-white: #FFFFFF;
+  --dp-orange-text: #C24B00; /* small orange text on light backgrounds (WCAG AA) */
+  --dp-ink-2: #2A2A45;       /* body text on light */
+  --dp-ink-3: #4A4A68;       /* secondary text on light */
+  --dp-line: #DCDCEA;        /* borders on light */
+  --dp-on-navy-2: #D9D9EA;   /* body text on navy */
+  --dp-on-navy-3: #C9C9DC;   /* secondary text on navy */
+  --dp-line-on-navy: rgba(248, 248, 255, 0.2);
+
+  /* Typography */
+  --dp-font: 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --dp-font-secondary: 'Lato', var(--dp-font);
+  --dp-weight-light: 300;
+  --dp-weight-regular: 400;
+  --dp-weight-semibold: 600;
+  --dp-weight-bold: 700;
+  --dp-weight-extrabold: 800;
+
+  /* Type scale (mobile first; see desktop overrides below) */
+  --dp-text-h1: 2.5rem;    /* 40px */
+  --dp-text-h2: 1.875rem;  /* 30px */
+  --dp-text-h3: 1.25rem;   /* 20px */
+  --dp-text-body: 1rem;    /* 16px */
+  --dp-text-small: 0.875rem;
+  --dp-text-eyebrow: 0.8125rem;
+  --dp-leading-tight: 1.1;
+  --dp-leading-body: 1.6;
+
+  /* Spacing (8px base) */
+  --dp-space-1: 0.5rem;
+  --dp-space-2: 1rem;
+  --dp-space-3: 1.5rem;
+  --dp-space-4: 2rem;
+  --dp-space-6: 3rem;
+  --dp-space-8: 4rem;
+  --dp-space-12: 6rem;
+
+  /* Shape */
+  --dp-radius-sm: 8px;
+  --dp-radius-md: 12px;
+  --dp-radius-lg: 16px;
+  --dp-container: 1200px;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --dp-text-h1: 4rem;      /* 64px */
+    --dp-text-h2: 2.5rem;    /* 40px */
+    --dp-text-h3: 1.5rem;    /* 24px */
+    --dp-text-body: 1.125rem;/* 18px */
+  }
+}
+
+/* Example usage */
+body { font-family: var(--dp-font); color: var(--dp-ink-2); background: var(--dp-offwhite); line-height: var(--dp-leading-body); }
+.dp-section--navy { background: var(--dp-navy); color: var(--dp-offwhite); }
+.dp-eyebrow { font-size: var(--dp-text-eyebrow); font-weight: var(--dp-weight-bold); letter-spacing: 3px; text-transform: uppercase; color: var(--dp-orange-text); }
+.dp-section--navy .dp-eyebrow { color: var(--dp-orange); }
+.dp-btn-primary { background: var(--dp-orange); color: var(--dp-navy); font-weight: var(--dp-weight-bold); border-radius: var(--dp-radius-sm); padding: 0.875rem 1.5rem; min-height: 44px; }
