@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   index,
   integer,
   pgEnum,
@@ -129,6 +130,20 @@ export const teamMembers = pgTable("team_members", {
   bio: text("bio").notNull().default(""),
   photoPath: varchar("photo_path", { length: 200 }),
   sortOrder: integer("sort_order").notNull().default(0),
+  published: boolean("published").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Articles, news and events shown under /updates. Managed from the back office.
+export const updates = pgTable("updates", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  slug: varchar("slug", { length: 120 }).notNull().unique(),
+  type: varchar("type", { length: 20 }).notNull(), // article | news | event
+  title: varchar("title", { length: 160 }).notNull(),
+  summary: varchar("summary", { length: 400 }).notNull(),
+  body: text("body").notNull().default(""), // paragraphs separated by a blank line
+  publishedOn: date("published_on").notNull(), // YYYY-MM-DD, Africa/Nairobi calendar date
   published: boolean("published").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

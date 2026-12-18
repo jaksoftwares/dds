@@ -9,6 +9,7 @@ import { pillars } from "@/content/pillars";
 const mainLinks = [
   { label: "Sectors", href: "/sectors" },
   { label: "Work", href: "/work" },
+  { label: "Updates", href: "/updates" },
   { label: "About", href: "/about" },
 ];
 

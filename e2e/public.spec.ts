@@ -9,6 +9,7 @@ const PAGES = [
   "/products",
   "/sectors",
   "/work",
+  "/updates",
   "/work/connectmtaani",
   "/approach",
   "/about",
@@ -24,6 +25,9 @@ for (const path of PAGES) {
       if (m.type() === "error") problems.push(`console: ${m.text()}`);
     });
 
+    // Scan the settled page. Reveal animations fade blocks in on scroll, and axe
+    // would otherwise measure a half-faded colour. Visitors still see the motion.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     const response = await page.goto(path, { waitUntil: "networkidle" });
     expect(response?.status()).toBe(200);
 

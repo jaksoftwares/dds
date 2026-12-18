@@ -51,6 +51,7 @@ export default function Footer() {
           <ul className="space-y-3 text-[15px]">
             <li><Link href="/sectors" className="hover:text-dp-offwhite">Sectors</Link></li>
             <li><Link href="/work" className="hover:text-dp-offwhite">Work</Link></li>
+            <li><Link href="/updates" className="hover:text-dp-offwhite">Updates</Link></li>
             <li><Link href="/approach" className="hover:text-dp-offwhite">How We Work</Link></li>
             <li><Link href="/about" className="hover:text-dp-offwhite">About</Link></li>
             <li><Link href="/contact" className="hover:text-dp-offwhite">Contact</Link></li>

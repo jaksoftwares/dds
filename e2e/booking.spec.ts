@@ -10,10 +10,12 @@ function nairobiToday(): string {
 
 async function firstOpenDate(request: APIRequestContext): Promise<string> {
   const start = Date.parse(nairobiToday());
-  for (let i = 2; i < 30; i++) {
+  // The flow books one slot, races for the last one and then needs a fourth
+  // free slot on the same day. Repeated runs fill early dates, so ask for six.
+  for (let i = 2; i < 60; i++) {
     const d = new Date(start + i * 86400e3).toISOString().slice(0, 10);
     const json = await (await request.get(`/api/booking/slots?date=${d}`)).json();
-    if (json.slots?.length >= 3) return d;
+    if (json.slots?.length >= 6) return d;
   }
   throw new Error("No open dates found");
 }

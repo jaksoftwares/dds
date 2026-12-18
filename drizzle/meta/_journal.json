@@ -29,6 +29,13 @@
       "when": 1797540280015,
       "tag": "0003_booking_types",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797548639460,
+      "tag": "0004_updates",
+      "breakpoints": true
     }
   ]
 }
