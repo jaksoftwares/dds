@@ -52,7 +52,7 @@
     "@eslint/eslintrc": "^3",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/node": "^20",
+    "@types/node": "^26",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
