@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Base -----------------------------------------------------------------
-FROM node:20-bookworm-slim AS base
+FROM node:25-bookworm-slim AS base
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 
